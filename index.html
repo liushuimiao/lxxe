@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>人生 · lxxe</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f0f0f0; }
+    #app { max-width: 430px; margin: 0 auto; min-height: 100vh; background: #fff; position: relative; }
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    .btn { border: none; cursor: pointer; outline: none; }
+    input { outline: none; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+const COLORS = ['#FF6B6B', '#4ECDC4', '#A78BFA', '#FBBF24', '#FB7185', '#34D399', '#60A5FA', '#FB923C', '#818CF8', '#F472B6'];
+const COLOR_NAMES = {
+  '#FF6B6B': '珊瑚红', '#4ECDC4': '薄荷绿', '#A78BFA': '薰衣草紫',
+  '#FBBF24': '琥珀黄', '#FB7185': '玫粉红', '#34D399': '翡翠绿',
+  '#60A5FA': '天空蓝', '#FB923C': '日落橙', '#818CF8': '靛青蓝', '#F472B6': '樱花粉',
+};
+const TITLES = [
+  { min: 0, name: '色彩学徒', color: '#999' },
+  { min: 1, name: '赤色·初', color: '#FF6B6B' }, { min: 2, name: '赤色·中', color: '#FF5252' },
+  { min: 3, name: '赤色·高', color: '#FF3838' },
+  { min: 4, name: '橙色·初', color: '#FB923C' }, { min: 5, name: '橙色·中', color: '#FB822C' },
+  { min: 6, name: '橙色·高', color: '#FB721C' },
+  { min: 7, name: '黄色·初', color: '#FBBF24' }, { min: 8, name: '黄色·中', color: '#FBAF14' },
+  { min: 9, name: '黄色·高', color: '#FB9F04' },
+  { min: 10, name: '绿色·初', color: '#34D399' }, { min: 11, name: '绿色·中', color: '#24C389' },
+  { min: 12, name: '绿色·高', color: '#14B379' },
+  { min: 13, name: '青色·初', color: '#4ECDC4' }, { min: 14, name: '青色·中', color: '#3EBDB4' },
+  { min: 15, name: '青色·高', color: '#2EADA4' },
+  { min: 16, name: '蓝色·初', color: '#60A5FA' }, { min: 17, name: '蓝色·中', color: '#5095EA' },
+  { min: 18, name: '蓝色·高', color: '#4085DA' },
+  { min: 19, name: '紫色·初', color: '#A78BFA' }, { min: 20, name: '紫色·中', color: '#977BEA' },
+  { min: 21, name: '紫色·高', color: '#876BDA' },
+  { min: 22, name: '纯白之光', color: '#FFFFFF' },
+];
+const COLOR_BADGES = [
+  { name: '赤', color: '#FF6B6B' }, { name: '橙', color: '#FB923C' },
+  { name: '黄', color: '#FBBF24' }, { name: '绿', color: '#34D399' },
+  { name: '青', color: '#4ECDC4' }, { name: '蓝', color: '#60A5FA' },
+  { name: '紫', color: '#A78BFA' }, { name: '白', color: '#FFFFFF' },
+];
+
+const getTitle = (count) => {
+  let title = TITLES[0];
+  for (const t of TITLES) { if (count >= t.min) title = t; }
+  return title;
+};
+
+const state = {
+  screen: 'auth',
+  user: null,
+  dailyColor: COLORS[Math.floor(Math.random() * COLORS.length)],
+  revealed: false,
+  photos: [],
+  posts: [],
+  showPublish: false,
+  showGuidelines: false,
+  isLogin: true,
+};
+
+function render() {
+  const app = document.getElementById('app');
+  let html = '';
+
+  if (state.screen === 'auth') {
+    html = renderAuth();
+  } else if (state.screen === 'home') {
+    html = renderHome() + renderBottomNav('home');
+  } else if (state.screen === 'square') {
+    html = renderSquare() + renderBottomNav('square');
+  } else if (state.screen === 'profile') {
+    html = renderProfile() + renderBottomNav('profile');
+  } else if (state.screen === 'settings') {
+    html = renderSettings();
+  }
+
+  app.innerHTML = html;
+  bindEvents();
+}
+
+function renderAuth() {
+  return `
+    <div style="min-height:100vh;background:linear-gradient(135deg,#1a1a2e,#16213e);display:flex;flex-direction:column;justify-content:center;align-items:center;padding:40px 24px">
+      <div style="margin-bottom:60px;text-align:center">
+        <div style="font-size:48px;margin-bottom:16px">🎨</div>
+        <h1 style="color:#fff;font-size:32px;font-weight:700;margin-bottom:8px">人生</h1>
+        <p style="color:rgba(255,255,255,0.5);font-size:14px">lxxe · Live Love Life</p>
+      </div>
+      <div style="width:100%;max-width:320px;background:rgba(255,255,255,0.08);border-radius:20px;padding:28px 24px">
+        <h2 style="color:#fff;font-size:18px;font-weight:600;margin-bottom:24px;text-align:center">${state.isLogin ? '欢迎回来' : '加入人生'}</h2>
+        <div style="margin-bottom:16px">
+          <label style="display:block;color:rgba(255,255,255,0.6);font-size:12px;margin-bottom:6px">昵称</label>
+          <input type="text" id="nickname" value="${state.user?.nickname || ''}" placeholder="独一无二的名字" style="width:100%;padding:12px 14px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:15px" />
+        </div>
+        <div style="margin-bottom:16px">
+          <label style="display:block;color:rgba(255,255,255,0.6);font-size:12px;margin-bottom:6px">密码</label>
+          <input type="password" id="password" placeholder="至少4位" style="width:100%;padding:12px 14px;background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:#fff;font-size:15px" />
+        </div>
+        <button id="authBtn" style="width:100%;padding:13px;background:#fff;color:#1a1a2e;border:none;border-radius:10px;font-size:15px;font-weight:600;cursor:pointer;margin-bottom:16px">${state.isLogin ? '登录' : '注册'}</button>
+        <button id="toggleAuth" style="width:100%;padding:10px;background:transparent;border:none;color:rgba(255,255,255,0.5);font-size:13px;cursor:pointer">${state.isLogin ? '没有账号? 注册' : '已有账号? 登录'}</button>
+      </div>
+      <p style="color:rgba(255,255,255,0.3);font-size:11px;margin-top:40px;text-align:center">无需手机号 · 无需邮箱 · 无需实名</p>
+    </div>
+  `;
+}
+
+function renderHome() {
+  const title = getTitle(state.user.checkInCount);
+  const completed = state.photos.length === 3;
+
+  if (!state.revealed) {
+    return `
+      <div style="min-height:100vh;background:linear-gradient(135deg,#1a1a2e,#16213e)">
+        <div style="padding:16px 20px;display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div style="color:rgba(255,255,255,0.5);font-size:11px">lxxe</div>
+            <div style="color:#fff;font-size:16px;font-weight:600">${new Date().toLocaleDateString('zh-CN', {month:'long', day:'numeric'})}</div>
+          </div>
+          <button class="btn" id="settingsBtn" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.1)">⚙️</button>
+        </div>
+        <div style="padding:40px 20px;text-align:center">
+          <button class="btn" id="revealBtn" style="width:180px;height:180px;border-radius:50%;background:rgba(255,255,255,0.08);border:2px solid rgba(255,255,255,0.15);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:80px auto">
+            <div style="font-size:40px;margin-bottom:8px">🎨</div>
+            <div style="color:rgba(255,255,255,0.7);font-size:14px">今日颜色</div>
+          </button>
+          <p style="color:rgba(255,255,255,0.5);font-size:13px;margin-top:20px">点击揭晓</p>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div style="min-height:100vh;background:#fafafa">
+      <div style="padding:16px 20px;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="color:#999;font-size:11px">lxxe</div>
+          <div style="color:#333;font-size:16px;font-weight:600">${new Date().toLocaleDateString('zh-CN', {month:'long', day:'numeric'})}</div>
+        </div>
+        <button class="btn" id="settingsBtn" style="width:36px;height:36px;border-radius:50%;background:#f0f0f0">⚙️</button>
+      </div>
+      <div style="padding:40px 20px;text-align:center;animation:scaleIn 0.5s ease">
+        <div style="width:120px;height:120px;border-radius:24px;background:${state.dailyColor};margin:0 auto 20px;box-shadow:0 12px 40px ${state.dailyColor}30"></div>
+        <h1 style="color:#333;font-size:28px;font-weight:700;margin-bottom:8px">${COLOR_NAMES[state.dailyColor]}</h1>
+        <p style="color:#999;font-size:14px;margin-bottom:40px">拍摄 3 张这个颜色的瞬间</p>
+        <div style="display:flex;gap:12px;justify-content:center;margin-bottom:30px">
+          ${[0,1,2].map(i => `
+            <button class="btn photo-btn" data-index="${i}" style="width:90px;height:90px;border-radius:16px;border:${state.photos[i] ? 'none' : '2px dashed #e0e0e0'};background:${state.photos[i] ? state.dailyColor : '#fafafa'};cursor:pointer;overflow:hidden">
+              ${state.photos[i] ? `<img src="${state.photos[i]}" style="width:100%;height:100%;object-fit:cover" />` : '<span style="font-size:28px;color:#ccc">+</span>'}
+            </button>
+          `).join('')}
+        </div>
+        ${completed ? `
+          <div style="padding:16px;background:${state.dailyColor}15;border-radius:12px">
+            <div style="color:${state.dailyColor};font-size:14px;font-weight:600;margin-bottom:12px">✓ 打卡成功</div>
+            <button class="btn" id="goSquareBtn" style="padding:12px 24px;background:${state.dailyColor};color:#fff;border:none;border-radius:20px;font-size:14px;font-weight:600;cursor:pointer;width:100%">进入${COLOR_NAMES[state.dailyColor]}广场</button>
+          </div>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function renderSquare() {
+  const title = getTitle(12);
+  const posts = state.posts.length ? state.posts : generateMockPosts(state.dailyColor);
+
+  return `
+    <div style="min-height:100vh;background:#fafafa;padding-bottom:60px">
+      <div style="padding:16px 20px;background:${state.dailyColor};color:#fff">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div>
+            <div style="font-size:11px;opacity:0.8">lxxe</div>
+            <h2 style="font-size:20px;font-weight:700;margin-top:4px">${COLOR_NAMES[state.dailyColor]}广场</h2>
+          </div>
+          <button class="btn" id="backHomeBtn" style="background:rgba(255,255,255,0.2);border:none;border-radius:8px;padding:6px 10px;cursor:pointer"><span style="font-size:12px;color:#fff">今日 →</span></button>
+        </div>
+      </div>
+      <div style="padding:12px;display:grid;grid-template-columns:repeat(2,1fr);gap:10px">
+        ${posts.map(post => `
+          <div style="background:#fff;border-radius:12px;overflow:hidden">
+            <div style="position:relative;padding-bottom:100%"><img src="${post.image}" style="position:absolute;width:100%;height:100%;object-fit:cover" /></div>
+            <div style="padding:10px">
+              <div style="display:flex;align-items:center;margin-bottom:6px">
+                <span style="font-size:12px;font-weight:600;color:#333">${post.user}</span>
+                ${post.user !== '我' ? `<button class="btn report-btn" data-id="${post.id}" style="margin-left:auto;background:none;border:none;cursor:pointer;font-size:10px;color:#ccc">举报</button>` : ''}
+              </div>
+              <div style="display:flex;gap:10px">
+                <button class="btn like-btn" data-id="${post.id}" style="display:flex;align-items:center;gap:3px;background:none;border:none;cursor:pointer">
+                  <span style="font-size:14px">${post.liked ? '❤️' : '🤍'}</span>
+                  <span style="font-size:11px;color:${post.liked ? state.dailyColor : '#999'}">${post.likes}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn" id="publishBtn" style="position:fixed;bottom:80px;right:calc(50% - 195px);width:50px;height:50px;border-radius:50%;background:${state.dailyColor};border:none;box-shadow:0 4px 16px ${state.dailyColor}50;cursor:pointer;display:flex;align-items:center;justify-content:center"><span style="color:#fff;font-size:24px;font-weight:600">+</span></button>
+    </div>
+  `;
+}
+
+function renderProfile() {
+  const title = getTitle(state.user.checkInCount);
+
+  return `
+    <div style="min-height:100vh;background:${title.color === '#FFFFFF' ? '#f5f5f5' : `linear-gradient(180deg, ${title.color}20 0%, #fafafa 40%)`};padding-bottom:60px">
+      <div style="padding:40px 20px 30px;text-align:center">
+        <div style="width:80px;height:80px;border-radius:50%;border:3px solid ${title.color};margin:0 auto 12px;overflow:hidden;box-shadow:0 8px 24px ${title.color}30;background:#f0f0f0;display:flex;align-items:center;justify-content:center">
+          <span style="font-size:36px">👤</span>
+        </div>
+        <h2 style="color:#333;font-size:20px;font-weight:700;margin-bottom:6px">${state.user.nickname}</h2>
+        <div style="display:inline-flex;align-items:center;gap:6px;background:${title.color === '#FFFFFF' ? '#f0f0f0' : `${title.color}20`};padding:6px 12px;border-radius:16px">
+          <span style="font-size:16px">${title.icon || '⚪'}</span>
+          <span style="color:${title.color === '#FFFFFF' ? '#666' : title.color};font-size:13px;font-weight:600">${title.name}</span>
+        </div>
+      </div>
+      <div style="margin:0 16px;background:#fff;border-radius:16px;padding:20px;box-shadow:0 2px 12px rgba(0,0,0,0.06)">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid #f0f0f0">
+          <div style="text-align:center">
+            <div style="font-size:24px;font-weight:700;color:${title.color}">${state.user.checkInCount}</div>
+            <div style="font-size:11px;color:#999;margin-top:4px">总打卡</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:24px;font-weight:700;color:${title.color}">${state.user.streak}</div>
+            <div style="font-size:11px;color:#999;margin-top:4px">连续天数</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:24px;font-weight:700;color:${title.color}">${Math.min(state.user.checkInCount, 10)}</div>
+            <div style="font-size:11px;color:#999;margin-top:4px">收集颜色</div>
+          </div>
+        </div>
+        <div>
+          <h4 style="font-size:13px;font-weight:600;color:#333;margin-bottom:12px">🌈 彩虹徽章</h4>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            ${COLOR_BADGES.map((badge, i) => {
+              const level = Math.floor(state.user.checkInCount / 3) > i ? 3 : Math.floor(state.user.checkInCount / 3) === i ? (state.user.checkInCount % 3) + 1 : 0;
+              return `
+                <div style="position:relative">
+                  <div style="width:56px;height:56px;border-radius:12px;background:${level > 0 ? badge.color : '#f0f0f0'};display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700;color:${level > 0 ? (badge.color === '#FFFFFF' ? '#999' : '#fff') : '#ccc'};border:${level > 0 ? '2px solid rgba(0,0,0,0.1)' : '2px solid #e0e0e0'}">${badge.name}</div>
+                  ${level > 0 ? `<div style="position:absolute;bottom:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:#fff;border:2px solid ${badge.color};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#333">${level}</div>` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+          <p style="font-size:11px;color:#999;margin-top:12px">每完成2次打卡解锁一级，共7色×3级=21级，满级纯白之光</p>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderSettings() {
+  if (state.showGuidelines) {
+    return `
+      <div style="min-height:100vh;background:#fafafa">
+        <div style="padding:16px 20px;display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #f0f0f0">
+          <button class="btn" id="backSettingsBtn" style="background:none;border:none;cursor:pointer;font-size:20px">✕</button>
+          <h2 style="font-size:17px;font-weight:600">社区规范</h2>
+        </div>
+        <div style="padding:16px">
+          <div style="background:#fff;border-radius:12px;padding:20px;margin-bottom:12px">
+            <h3 style="font-size:14px;font-weight:600;color:#333;margin-bottom:10px">🎯 社区原则</h3>
+            <p style="font-size:13px;color:#666;line-height:1.8">人生是一个温暖、积极、美好的社区,鼓励分享生活中的色彩与美好。</p>
+          </div>
+          <div style="background:#fff;border-radius:12px;padding:20px;margin-bottom:12px">
+            <h3 style="font-size:14px;font-weight:600;color:#333;margin-bottom:10px">🚫 禁止内容</h3>
+            <div style="font-size:13px;color:#666;line-height:2">• 政治敏感与争议性言论<br/>• 种族歧视、仇恨言论<br/>• 暴力、恐怖主义相关<br/>• 色情低俗内容<br/>• 违法活动相关信息<br/>• 人身攻击与网络暴力</div>
+          </div>
+          <div style="background:#fff;border-radius:12px;padding:20px">
+            <h3 style="font-size:14px;font-weight:600;color:#333;margin-bottom:10px">✨ 鼓励内容</h3>
+            <div style="font-size:13px;color:#666;line-height:2">• 生活中的美好瞬间<br/>• 自然风光与城市风景<br/>• 积极向上的生活感悟<br/>• 友善互动与互相鼓励</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const items = [
+    { icon: '👤', label: '个人资料' },
+    { icon: '🔔', label: '通知', value: '已开启' },
+    { icon: '🔒', label: '隐私' },
+    { icon: '📋', label: '社区规范', action: 'guidelines' },
+    { icon: '🌙', label: '深色模式', value: '自动' },
+    { icon: 'ℹ️', label: '关于人生', value: 'v1.0.0' },
+  ];
+
+  return `
+    <div style="min-height:100vh;background:#fafafa">
+      <div style="padding:16px 20px;display:flex;align-items:center;gap:12px;background:#fff;border-bottom:1px solid #f0f0f0">
+        <button class="btn" id="backProfileBtn" style="background:none;border:none;cursor:pointer;font-size:20px">✕</button>
+        <h2 style="font-size:17px;font-weight:600">设置</h2>
+      </div>
+      <div style="padding:16px">
+        <div style="background:#fff;border-radius:12px;overflow:hidden">
+          ${items.map((item, i) => `
+            <div class="settings-item" data-action="${item.action || ''}" style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;${i < items.length - 1 ? 'border-bottom:1px solid #f0f0f0' : ''};cursor:${item.action ? 'pointer' : 'default'}">
+              <div style="display:flex;align-items:center;gap:10px">
+                <span style="font-size:18px">${item.icon}</span>
+                <span style="font-size:15px;color:#333">${item.label}</span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                ${item.value ? `<span style="font-size:13px;color:#999">${item.value}</span>` : ''}
+                <span style="font-size:16px;color:#ccc">›</span>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <button class="btn" id="logoutBtn" style="width:100%;padding:14px;margin-top:24px;background:#fff;border:none;border-radius:12px;color:#FF6B6B;font-size:15px;font-weight:600;cursor:pointer">退出登录</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderBottomNav(active) {
+  const title = getTitle(state.user.checkInCount);
+  const items = [
+    { id: 'square', icon: '📷', label: '广场' },
+    { id: 'profile', icon: '👤', label: '我的' },
+  ];
+
+  return `
+    <div style="position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:rgba(255,255,255,0.98);border-top:1px solid #f0f0f0;display:flex;justify-content:space-around;padding:8px 0 20px;z-index:100">
+      ${items.map(item => `
+        <button class="btn nav-btn" data-screen="${item.id}" style="display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:6px 20px">
+          <span style="font-size:20px">${item.icon}</span>
+          <span style="font-size:10px;color:${active === item.id ? title.color : '#bbb'};font-weight:${active === item.id ? '600' : '400'}">${item.label}</span>
+        </button>
+      `).join('')}
+    </div>
+  `;
+}
+
+function generateMockPosts(color) {
+  const users = ['小鱼儿', '阿明', '素素', '大白', '星星', '月亮'];
+  return Array.from({ length: 6 }, (_, i) => ({
+    id: i.toString(),
+    user: users[i % users.length],
+    image: `https://picsum.photos/seed/${color.slice(1)}${i}/400/400`,
+    likes: Math.floor(Math.random() * 50) + 5,
+    liked: false,
+    reported: 0,
+  }));
+}
+
+function bindEvents() {
+  // Auth
+  const authBtn = document.getElementById('authBtn');
+  if (authBtn) {
+    authBtn.onclick = () => {
+      const nickname = document.getElementById('nickname').value.trim();
+      const password = document.getElementById('password').value;
+      if (!nickname || password.length < 4) {
+        alert('请填写完整信息');
+        return;
+      }
+      state.user = { nickname, checkInCount: 12, streak: 5 };
+      state.screen = 'home';
+      render();
+    };
+  }
+
+  const toggleAuth = document.getElementById('toggleAuth');
+  if (toggleAuth) {
+    toggleAuth.onclick = () => { state.isLogin = !state.isLogin; render(); };
+  }
+
+  // Navigation
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.onclick = () => { state.screen = btn.dataset.screen; render(); };
+  });
+
+  const settingsBtn = document.getElementById('settingsBtn');
+  if (settingsBtn) { settingsBtn.onclick = () => { state.screen = 'settings'; render(); }; }
+
+  const revealBtn = document.getElementById('revealBtn');
+  if (revealBtn) { revealBtn.onclick = () => { state.revealed = true; render(); }; }
+
+  document.querySelectorAll('.photo-btn').forEach((btn, i) => {
+    btn.onclick = () => {
+      if (!state.photos[i]) {
+        state.photos[i] = `https://picsum.photos/seed/${Date.now()}${i}/200/200`;
+        render();
+      }
+    };
+  });
+
+  const goSquareBtn = document.getElementById('goSquareBtn');
+  if (goSquareBtn) { goSquareBtn.onclick = () => { state.screen = 'square'; render(); }; }
+
+  const backHomeBtn = document.getElementById('backHomeBtn');
+  if (backHomeBtn) { backHomeBtn.onclick = () => { state.screen = 'home'; render(); }; }
+
+  const publishBtn = document.getElementById('publishBtn');
+  if (publishBtn) {
+    publishBtn.onclick = () => {
+      if (!state.posts.length) state.posts = generateMockPosts(state.dailyColor);
+      const newPost = { id: Date.now().toString(), user: '我', image: `https://picsum.photos/seed/new${Date.now()}/400/400`, likes: 0, liked: false, reported: 0 };
+      state.posts = [newPost, ...state.posts];
+      render();
+    };
+  }
+
+  document.querySelectorAll('.like-btn').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.id;
+      if (!state.posts.length) state.posts = generateMockPosts(state.dailyColor);
+      const post = state.posts.find(p => p.id === id);
+      if (post) {
+        post.liked = !post.liked;
+        post.likes += post.liked ? 1 : -1;
+        render();
+      }
+    };
+  });
+
+  document.querySelectorAll('.report-btn').forEach(btn => {
+    btn.onclick = () => {
+      const id = btn.dataset.id;
+      if (!state.posts.length) state.posts = generateMockPosts(state.dailyColor);
+      const post = state.posts.find(p => p.id === id);
+      if (post) {
+        post.reported = (post.reported || 0) + 1;
+        if (post.reported >= 3) {
+          state.posts = state.posts.filter(p => p.id !== id);
+        }
+        render();
+      }
+    };
+  });
+
+  const backSettingsBtn = document.getElementById('backSettingsBtn');
+  if (backSettingsBtn) { backSettingsBtn.onclick = () => { state.showGuidelines = false; render(); }; }
+
+  const backProfileBtn = document.getElementById('backProfileBtn');
+  if (backProfileBtn) { backProfileBtn.onclick = () => { state.screen = 'profile'; render(); }; }
+
+  document.querySelectorAll('.settings-item').forEach(item => {
+    if (item.dataset.action === 'guidelines') {
+      item.onclick = () => { state.showGuidelines = true; render(); };
+    }
+  });
+
+  const logoutBtn = document.getElementById('logoutBtn');
+  if (logoutBtn) {
+    logoutBtn.onclick = () => {
+      if (confirm('确定要退出吗?')) {
+        state.user = null;
+        state.screen = 'auth';
+        state.isLogin = true;
+        render();
+      }
+    };
+  }
+}
+
+// Initial render
+render();
+</script>
+</body>
+</html>
